@@ -98,10 +98,10 @@ const styles = StyleSheet.create({
   ruleDetails: { marginTop: 6, color: colors.muted, fontSize: 13, lineHeight: 20 },
   ruleFooter: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sourceLabel: { color: colors.muted, fontSize: 11 },
-  sourceLink: { color: colors.teal, fontSize: 12, fontWeight: '700' },
+  sourceLink: { color: colors.blue, fontSize: 12, fontWeight: '700' },
   statusNote: { color: colors.amber, fontSize: 13, lineHeight: 19, paddingHorizontal: 2 },
   routeNote: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: -8 },
-  officialButton: { alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, backgroundColor: colors.teal, borderRadius: 14 },
+  officialButton: { alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, backgroundColor: colors.blue, borderRadius: 14 },
   officialButtonText: { color: colors.white, fontSize: 14, fontWeight: '700' },
   empty: { color: colors.muted, fontSize: 14, lineHeight: 21 },
 });

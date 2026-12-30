@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AirlinePicker } from '@/components/airline-picker';
 import { CatalogNotice } from '@/components/catalog-notice';
 import { Notice, Screen, SectionTitle, Surface } from '@/components/screen';
+import { TravelLoader } from '@/components/travel-loader';
 import { useCatalog } from '@/hooks/use-catalog';
 import { trackUsageEvent } from '@/lib/analytics';
 import { judgeProduct } from '@/lib/judge';
@@ -570,22 +571,23 @@ export default function JudgeItemScreen() {
 
         {message ? <Notice tone="warning">{message}</Notice> : null}
         {!airline ? <Notice tone="warning">지원 항공사를 선택해야 판별을 진행할 수 있습니다.</Notice> : null}
-        {!showCategoryPicker && (searchMethod === 'text' || photoNeedsRerun || photoFailed) ? (
+        {busy ? (
+          <TravelLoader
+            compact
+            title="상품의 기내·위탁 가능 여부를 살펴보고 있어요"
+            description="항공사 규정과 제품 정보를 확인하는 중입니다."
+          />
+        ) : !showCategoryPicker && (searchMethod === 'text' || photoNeedsRerun || photoFailed) ? (
           <Pressable
-            disabled={busy || !airline || !preferencesReady}
+            disabled={!airline || !preferencesReady}
             accessibilityRole="button"
-            accessibilityLabel={busy ? '반입 여부를 판별하고 있습니다' : '반입 여부 판별하기'}
-            accessibilityState={{ disabled: busy || !airline || !preferencesReady, busy }}
+            accessibilityLabel="반입 여부 판별하기"
+            accessibilityState={{ disabled: !airline || !preferencesReady }}
             onPress={() => { void run({ method: searchMethod, images: searchMethod === 'photo' ? images : [] }); }}
-            style={({ pressed }) => [styles.submitButton, pressed && !busy && styles.pressed, (busy || !airline || !preferencesReady) && styles.disabled]}
+            style={({ pressed }) => [styles.submitButton, pressed && styles.pressed, (!airline || !preferencesReady) && styles.disabled]}
           >
-            {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.submitText}>{searchMethod === 'text' ? '기내·위탁 판별하기' : photoNeedsRerun ? '추가 정보로 다시 판별하기' : '다시 판별하기'}</Text>}
+            <Text style={styles.submitText}>{searchMethod === 'text' ? '기내·위탁 판별하기' : photoNeedsRerun ? '추가 정보로 다시 판별하기' : '다시 판별하기'}</Text>
           </Pressable>
-        ) : busy ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator color={colors.teal} />
-            <Text style={styles.loadingText}>사진을 분석하고 있습니다.</Text>
-          </View>
         ) : null}
       </Surface>
 
@@ -611,16 +613,16 @@ const styles = StyleSheet.create({
   categorySection: { gap: 10 },
   categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   categoryCard: { width: '48%', minHeight: 88, justifyContent: 'center', padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface },
-  categoryCardPressed: { borderColor: colors.teal, backgroundColor: colors.tealSoft },
+  categoryCardPressed: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
   categoryTitle: { color: colors.ink, fontSize: 13, fontWeight: '800', lineHeight: 19 },
   categoryHint: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
-  categoryBanner: { padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, backgroundColor: colors.tealSoft, borderColor: colors.tealBorder },
+  categoryBanner: { padding: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, backgroundColor: colors.blueSoft, borderColor: colors.blueBorder },
   categoryBannerText: { flex: 1 },
-  categoryEyebrow: { color: colors.tealDark, fontSize: 11, fontWeight: '700' },
+  categoryEyebrow: { color: colors.blueDark, fontSize: 11, fontWeight: '700' },
   changeCategoryButton: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 8 },
-  changeCategoryText: { color: colors.tealDark, fontSize: 12, fontWeight: '700' },
+  changeCategoryText: { color: colors.blueDark, fontSize: 12, fontWeight: '700' },
   categoryGuidance: { gap: 3, padding: 11, borderRadius: 11, backgroundColor: colors.surfaceSoft },
-  categoryGuidanceTitle: { color: colors.tealDark, fontSize: 11, fontWeight: '800' },
+  categoryGuidanceTitle: { color: colors.blueDark, fontSize: 11, fontWeight: '800' },
   categoryGuidanceText: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   categoryGuidanceExample: { color: colors.ink, fontSize: 11, lineHeight: 16 },
   inputFeedback: { gap: 3, padding: 11, borderWidth: 1, borderColor: colors.coralBorder, borderRadius: 11, backgroundColor: colors.coralSoft },
@@ -635,22 +637,20 @@ const styles = StyleSheet.create({
   inputLabel: { color: colors.muted, fontSize: 12, fontWeight: '800' },
   photoHint: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   manualEntryButton: { minHeight: 36, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: 4 },
-  manualEntryText: { color: colors.tealDark, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
+  manualEntryText: { color: colors.blueDark, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
   photoActions: { flexDirection: 'row', gap: 9 },
   photoButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingHorizontal: 8 },
-  photoButtonPrimary: { backgroundColor: colors.teal },
+  photoButtonPrimary: { backgroundColor: colors.blue },
   photoButtonSecondary: { backgroundColor: colors.surfaceSoft },
   photoButtonPrimaryText: { color: colors.white, fontSize: 13, fontWeight: '700' },
-  photoButtonSecondaryText: { color: colors.tealDark, fontSize: 13, fontWeight: '700' },
+  photoButtonSecondaryText: { color: colors.blueDark, fontSize: 13, fontWeight: '700' },
   previewList: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   previewWrap: { alignItems: 'flex-start', gap: 6 },
   previewLabel: { color: colors.muted, fontSize: 11, fontWeight: '700' },
   preview: { width: 124, height: 124, borderRadius: 14, backgroundColor: colors.surfaceSoft },
   removePhoto: { minHeight: 28, justifyContent: 'center', paddingRight: 8 },
   removePhotoText: { color: colors.coral, fontSize: 12, fontWeight: '700' },
-  submitButton: { minHeight: 50, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.teal, borderRadius: 13 },
-  loadingRow: { minHeight: 44, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9 },
-  loadingText: { color: colors.tealDark, fontSize: 13, fontWeight: '700' },
+  submitButton: { minHeight: 50, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.blue, borderRadius: 13 },
   submitText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   disabled: { opacity: 0.58 },
   pressed: { opacity: 0.78 },
@@ -660,20 +660,20 @@ const styles = StyleSheet.create({
   followupReason: { color: colors.ink, fontSize: 13, lineHeight: 20 },
   followupHint: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   followupActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  followupButton: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 11, backgroundColor: colors.teal },
+  followupButton: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 11, backgroundColor: colors.blue },
   followupButtonSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   followupButtonText: { color: colors.white, fontSize: 12, fontWeight: '700' },
-  followupButtonSecondaryText: { color: colors.tealDark, fontSize: 12, fontWeight: '700' },
+  followupButtonSecondaryText: { color: colors.blueDark, fontSize: 12, fontWeight: '700' },
   resultCard: { gap: 7 },
   resultEyebrow: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   productName: { color: colors.ink, fontSize: 19, fontWeight: '800', marginTop: 2, marginBottom: 8 },
   verdictRow: { flexDirection: 'row', gap: 9 },
   verdictCard: { flex: 1, minHeight: 142, borderRadius: 14, padding: 11, borderWidth: 1 },
-  verdictAllowed: { backgroundColor: colors.tealSoft, borderColor: colors.tealBorder },
+  verdictAllowed: { backgroundColor: colors.blueSoft, borderColor: colors.blueBorder },
   verdictDanger: { backgroundColor: colors.coralSoft, borderColor: colors.coralBorder },
   verdictUnknown: { backgroundColor: colors.amberSoft, borderColor: colors.amberBorder },
   verdictLabel: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  verdictValue: { color: colors.tealDark, fontSize: 17, fontWeight: '800', marginTop: 8 },
+  verdictValue: { color: colors.blueDark, fontSize: 17, fontWeight: '800', marginTop: 8 },
   verdictValueDanger: { color: colors.coral },
   verdictValueUnknown: { color: colors.amber },
   verdictReason: { color: colors.ink, fontSize: 12, lineHeight: 18, marginTop: 6 },
@@ -688,10 +688,10 @@ const styles = StyleSheet.create({
   readEvidenceText: { color: colors.ink, fontSize: 13, lineHeight: 20 },
   evidenceStack: { gap: 8 },
   evidenceCard: { padding: 13, borderRadius: 14, flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
-  evidenceNumber: { color: colors.teal, fontSize: 12, fontWeight: '800', paddingTop: 2 },
+  evidenceNumber: { color: colors.blue, fontSize: 12, fontWeight: '800', paddingTop: 2 },
   evidenceText: { flex: 1, gap: 5 },
   evidenceTitle: { color: colors.ink, fontSize: 13, fontWeight: '700' },
   evidenceSummary: { color: colors.muted, fontSize: 12, lineHeight: 18 },
-  evidenceLink: { color: colors.teal, fontSize: 11, fontWeight: '700', marginTop: 2 },
+  evidenceLink: { color: colors.blue, fontSize: 11, fontWeight: '700', marginTop: 2 },
   disclaimer: { color: colors.muted, fontSize: 11, lineHeight: 17 },
 });

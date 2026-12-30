@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   secondaryButton: { backgroundColor: colors.surface, borderColor: colors.border },
-  primaryButton: { backgroundColor: colors.teal, borderColor: colors.teal },
+  primaryButton: { backgroundColor: colors.blue, borderColor: colors.blue },
   middleButton: { borderRadius: 24 },
   actionTitle: { maxWidth: 160, textAlign: 'center', fontWeight: '700', letterSpacing: -0.35, lineHeight: 22 },
   compactTitle: { fontSize: 14, lineHeight: 21 },

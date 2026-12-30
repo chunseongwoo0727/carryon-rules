@@ -2,7 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { router, usePathname } from 'expo-router';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { setUsageAnalyticsConsent } from '@/lib/analytics';
+import { TravelLoader } from '@/components/travel-loader';
 import { getGeminiDataConsent, saveGeminiDataConsent } from '@/lib/judge-preferences';
+import { colors } from '@/theme';
 
 export function GeminiConsentGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -53,7 +55,11 @@ export function GeminiConsentGate({ children }: { children: ReactNode }) {
         pointerEvents={blocked ? 'none' : 'auto'}
         importantForAccessibility={blocked ? 'no-hide-descendants' : 'auto'}
       >
-        {accepted === null && !isPublicInfoPage ? <View style={styles.loadingBackground} /> : children}
+        {accepted === null && !isPublicInfoPage ? (
+          <View style={styles.loadingBackground}>
+            <TravelLoader title="기내안심을 준비하고 있어요" description="여행 정보를 불러오는 중입니다." />
+          </View>
+        ) : children}
       </View>
 
       <Modal
@@ -112,13 +118,13 @@ export function GeminiConsentGate({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   appContent: { flex: 1 },
-  loadingBackground: { flex: 1, backgroundColor: '#f4f7f6' },
+  loadingBackground: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 22, backgroundColor: colors.background },
   backdrop: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
-    backgroundColor: 'rgba(8, 11, 12, 0.72)',
+    backgroundColor: 'rgba(11, 35, 54, 0.72)',
   },
   dialog: {
     width: '100%',
@@ -126,33 +132,33 @@ const styles = StyleSheet.create({
     padding: 22,
     gap: 14,
     borderWidth: 1,
-    borderColor: '#d7d9d9',
+    borderColor: colors.blueBorder,
     borderRadius: 20,
-    backgroundColor: '#f7f7f6',
+    backgroundColor: colors.surface,
   },
-  title: { color: '#171a1b', fontSize: 20, lineHeight: 27, fontWeight: '800' },
-  body: { color: '#292d2e', fontSize: 14, lineHeight: 22 },
-  note: { color: '#5f6465', fontSize: 12, lineHeight: 19 },
-  error: { color: '#a32d24', fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  title: { color: colors.ink, fontSize: 20, lineHeight: 27, fontWeight: '800' },
+  body: { color: colors.ink, fontSize: 14, lineHeight: 22 },
+  note: { color: colors.muted, fontSize: 12, lineHeight: 19 },
+  error: { color: colors.coral, fontSize: 12, lineHeight: 18, fontWeight: '700' },
   actions: { gap: 10, marginTop: 2 },
   acceptButton: {
     minHeight: 50,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-    backgroundColor: '#222728',
+    backgroundColor: colors.blue,
   },
-  acceptText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  acceptText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   declineButton: {
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#c7cbcb',
+    borderColor: colors.blueBorder,
     borderRadius: 12,
-    backgroundColor: '#e7e9e9',
+    backgroundColor: colors.blueSoft,
   },
-  declineText: { color: '#242829', fontSize: 14, fontWeight: '700' },
+  declineText: { color: colors.blueDark, fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.78 },
   disabled: { opacity: 0.55 },
 });

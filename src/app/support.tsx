@@ -114,13 +114,13 @@ export default function SupportScreen() {
 
 const styles = StyleSheet.create({
   supportLinks: { flexDirection: 'row', gap: 10 },
-  supportCard: { flex: 1, minHeight: 132, padding: 15, borderRadius: 16, backgroundColor: colors.teal, justifyContent: 'center' },
+  supportCard: { flex: 1, minHeight: 132, padding: 15, borderRadius: 16, backgroundColor: colors.blue, justifyContent: 'center' },
   faqLinkCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  supportLabel: { color: colors.tealOnTint, fontSize: 11, fontWeight: '700' },
-  supportLabelDark: { color: colors.teal },
+  supportLabel: { color: colors.blueOnTint, fontSize: 11, fontWeight: '700' },
+  supportLabelDark: { color: colors.blue },
   supportTitle: { marginTop: 8, color: colors.white, fontSize: 15, fontWeight: '800', lineHeight: 21 },
   supportTitleDark: { color: colors.ink },
-  supportHint: { marginTop: 6, color: colors.tealOnTint, fontSize: 11, lineHeight: 16 },
+  supportHint: { marginTop: 6, color: colors.blueOnTint, fontSize: 11, lineHeight: 16 },
   supportHintDark: { color: colors.muted },
   searchInput: { minHeight: 52, paddingHorizontal: 15, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 14, color: colors.ink, fontSize: 14 },
   searchHint: { color: colors.muted, fontSize: 12, marginTop: 7 },
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   question: { color: colors.ink, fontSize: 15, fontWeight: '700', lineHeight: 22 },
   answer: { marginTop: 8, color: colors.muted, fontSize: 13, lineHeight: 20 },
   verified: { marginTop: 10, color: colors.muted, fontSize: 11 },
-  faqSource: { marginTop: 10, color: colors.teal, fontSize: 12, fontWeight: '700' },
+  faqSource: { marginTop: 10, color: colors.blue, fontSize: 12, fontWeight: '700' },
   empty: { color: colors.muted, fontSize: 14, lineHeight: 21 },
   pressed: { opacity: 0.78 },
 });

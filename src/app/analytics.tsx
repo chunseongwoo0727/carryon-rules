@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Host, TextInput, useNativeState } from '@expo/ui';
 import { Eyebrow, ServicePage } from '@/components/service-pages';
+import { TravelLoader } from '@/components/travel-loader';
 import {
   fetchAnalyticsSummary,
   getAnalyticsAdminClient,
@@ -188,7 +189,7 @@ export default function AnalyticsScreen() {
                 </Pressable>
               ))}
             </View>
-            {loading ? <ActivityIndicator color={colors.teal} /> : null}
+            {loading ? <ActivityIndicator color={colors.blue} /> : null}
           </View>
 
           {error ? <View style={styles.errorPanel}><Text style={styles.errorText}>{error}</Text></View> : null}
@@ -247,7 +248,7 @@ export default function AnalyticsScreen() {
               </View>
             </>
           ) : loading ? (
-            <View style={styles.loadingPanel}><ActivityIndicator color={colors.teal} /><Text style={styles.panelBody}>Supabase 분석 자료를 불러오는 중입니다.</Text></View>
+            <TravelLoader compact title="이용 흐름을 불러오고 있어요" description="페이지별 지표와 퍼널을 준비하는 중입니다." />
           ) : !error ? (
             <View style={styles.loadingPanel}><Text style={styles.panelTitle}>분석 자료가 없습니다.</Text><Text style={styles.panelBody}>기간 내 방문 이벤트가 쌓이면 퍼널과 페이지별 지표가 여기에 표시됩니다.</Text></View>
           ) : null}
@@ -392,8 +393,8 @@ const styles = StyleSheet.create({
   signOutButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 13, borderWidth: 1, borderColor: colors.border, borderRadius: 11, backgroundColor: colors.surface },
   signOutText: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   authPanel: { maxWidth: 530, alignSelf: 'center', width: '100%', gap: 13, marginTop: 28, padding: 24, borderRadius: 20, backgroundColor: colors.surface },
-  authMark: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: colors.tealSoft },
-  authMarkText: { color: colors.tealDark, fontSize: 11, fontWeight: '900' },
+  authMark: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: colors.blueSoft },
+  authMarkText: { color: colors.blueDark, fontSize: 11, fontWeight: '900' },
   panelTitle: { color: colors.ink, fontSize: 20, fontWeight: '900' },
   panelBody: { color: colors.muted, fontSize: 13, lineHeight: 20 },
   adminEmailBox: { padding: 5, borderRadius: 12, backgroundColor: colors.surfaceSoft },
@@ -401,9 +402,9 @@ const styles = StyleSheet.create({
   emailInputHost: { width: '100%' },
   emailInput: { height: 46, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 9, backgroundColor: colors.surface },
   emailInputText: { color: colors.ink, fontSize: 14 },
-  primaryButton: { minHeight: 49, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.teal },
+  primaryButton: { minHeight: 49, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.blue },
   primaryButtonText: { color: colors.white, fontSize: 13, fontWeight: '900' },
-  successText: { color: colors.tealDark, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  successText: { color: colors.blueDark, fontSize: 12, lineHeight: 18, fontWeight: '700' },
   errorText: { color: colors.coral, fontSize: 12, lineHeight: 18, fontWeight: '700' },
   authFootnote: { color: colors.muted, fontSize: 10, lineHeight: 16 },
   disabled: { opacity: 0.55 },
@@ -411,7 +412,7 @@ const styles = StyleSheet.create({
   filterLabel: { color: colors.muted, fontSize: 12, fontWeight: '800' },
   rangeButtons: { flexDirection: 'row', gap: 5 },
   rangeButton: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 13, borderRadius: 10, backgroundColor: colors.surface },
-  rangeButtonActive: { backgroundColor: colors.teal },
+  rangeButtonActive: { backgroundColor: colors.blue },
   rangeText: { color: colors.muted, fontSize: 12, fontWeight: '800' },
   rangeTextActive: { color: colors.white },
   errorPanel: { padding: 14, marginBottom: 14, borderRadius: 12, backgroundColor: colors.coralSoft },
@@ -421,7 +422,7 @@ const styles = StyleSheet.create({
   metric: { flex: 1, minHeight: 108, justifyContent: 'center', padding: 15, borderRadius: 15, backgroundColor: colors.surface },
   metricLabel: { color: colors.muted, fontSize: 11, fontWeight: '800' },
   metricValue: { marginTop: 6, color: colors.ink, fontSize: 27, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  metricDetail: { marginTop: 4, color: colors.tealDark, fontSize: 10, fontWeight: '700' },
+  metricDetail: { marginTop: 4, color: colors.blueDark, fontSize: 10, fontWeight: '700' },
   sectionGrid: { gap: 18, marginBottom: 22 },
   sectionGridWide: { flexDirection: 'row', alignItems: 'flex-start' },
   sectionBlock: { flex: 1, gap: 14, marginBottom: 22, padding: 18, borderRadius: 17, backgroundColor: colors.surface },
@@ -430,14 +431,14 @@ const styles = StyleSheet.create({
   sectionDescription: { color: colors.muted, fontSize: 10, lineHeight: 15 },
   chartLegend: { flexDirection: 'row', gap: 16, marginBottom: 8 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendPageViews: { width: 8, height: 8, borderRadius: 2, backgroundColor: colors.teal },
-  legendSessions: { width: 8, height: 8, borderRadius: 2, backgroundColor: '#8BB8A9' },
+  legendPageViews: { width: 8, height: 8, borderRadius: 2, backgroundColor: colors.blue },
+  legendSessions: { width: 8, height: 8, borderRadius: 2, backgroundColor: colors.blueLight },
   legendText: { color: colors.muted, fontSize: 10 },
   chartScroll: { alignItems: 'flex-end', gap: 7, paddingTop: 8 },
   barColumn: { width: 27, alignItems: 'center', gap: 6 },
   barPlot: { height: 112, width: 22, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, paddingTop: 4 },
-  pageViewBar: { flex: 1, maxWidth: 8, minHeight: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.teal },
-  sessionsBar: { flex: 1, maxWidth: 6, minHeight: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: '#8BB8A9' },
+  pageViewBar: { flex: 1, maxWidth: 8, minHeight: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.blue },
+  sessionsBar: { flex: 1, maxWidth: 6, minHeight: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.blueLight },
   barLabel: { color: colors.muted, fontSize: 8, fontVariant: ['tabular-nums'] },
   chartNote: { marginTop: 8, color: colors.muted, fontSize: 9 },
   tableHeader: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
@@ -451,7 +452,7 @@ const styles = StyleSheet.create({
   funnelHeader: { gap: 12 },
   funnelOptions: { flexDirection: 'row', gap: 6 },
   funnelOption: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.surfaceSoft },
-  funnelOptionActive: { backgroundColor: colors.teal },
+  funnelOptionActive: { backgroundColor: colors.blue },
   funnelOptionText: { color: colors.muted, fontSize: 11, fontWeight: '800' },
   funnelOptionTextActive: { color: colors.white },
   funnelList: { gap: 14 },
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
   funnelLabel: { flex: 1, color: colors.ink, fontSize: 12, fontWeight: '800' },
   funnelValue: { color: colors.ink, fontSize: 11, fontWeight: '900', fontVariant: ['tabular-nums'] },
   funnelTrack: { height: 9, overflow: 'hidden', borderRadius: 8, backgroundColor: colors.surfaceSoft },
-  funnelFill: { height: 9, borderRadius: 8, backgroundColor: colors.teal },
+  funnelFill: { height: 9, borderRadius: 8, backgroundColor: colors.blue },
   funnelMeta: { color: colors.muted, fontSize: 9 },
   countList: { gap: 8 },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
   resultDistribution: { gap: 7 },
   distributionTitle: { color: colors.ink, fontSize: 11, fontWeight: '800' },
   dataNote: { gap: 7, marginTop: 4, padding: 15, borderRadius: 14, backgroundColor: colors.surfaceSoft },
-  dataNoteTitle: { color: colors.tealDark, fontSize: 11, fontWeight: '900' },
+  dataNoteTitle: { color: colors.blueDark, fontSize: 11, fontWeight: '900' },
   dataNoteText: { color: colors.muted, fontSize: 10, lineHeight: 16 },
   loadingPanel: { minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20, borderRadius: 16, backgroundColor: colors.surface },
 });
