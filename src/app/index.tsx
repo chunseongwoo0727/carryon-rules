@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { WorldHeritageBackdrop } from '@/components/world-heritage-backdrop';
 import { colors, layout } from '@/theme';
 
 const actions = [
@@ -15,6 +16,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <WorldHeritageBackdrop featured />
       <View style={styles.page}>
         <View style={styles.wordmarkWrap}>
           <Text style={styles.wordmark}>기내안심</Text>

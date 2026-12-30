@@ -3,6 +3,7 @@ import { Stack } from 'expo-router/stack';
 import type { PropsWithChildren } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { WorldHeritageBackdrop } from '@/components/world-heritage-backdrop';
 import { colors, layout } from '@/theme';
 
 interface ScreenProps extends PropsWithChildren {
@@ -45,6 +46,7 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
         style={styles.safeArea}
         edges={isWeb ? ['top', 'left', 'right', 'bottom'] : ['left', 'right', 'bottom']}
       >
+        <WorldHeritageBackdrop />
         <View style={styles.page}>
           {isWeb ? (
             <View style={styles.topBar}>

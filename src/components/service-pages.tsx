@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'expo-router';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { WorldHeritageBackdrop } from '@/components/world-heritage-backdrop';
 import { colors } from '@/theme';
 
 type ServiceRoute = '/' | '/landing' | '/presentation' | '/analytics' | '/judge' | '/airlines' | '/support';
@@ -33,6 +34,7 @@ export function ServicePage({
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <WorldHeritageBackdrop />
       {scroll ? (
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           {content}
