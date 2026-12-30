@@ -13,7 +13,7 @@ npm run start
 
 ## 웹 공개 링크
 
-GitHub Pages: https://abab8877.github.io/carryon-rules/
+GitHub Pages: https://chunseongwoo0727.github.io/carryon-rules/
 
 서비스 소개는 `/landing`, 소개 자료는 `/presentation`, 관리자 분석은 `/analytics` 경로에서 볼 수 있습니다. `main` 브랜치에 변경을 올리면 GitHub Actions가 웹 빌드와 Pages 배포를 자동으로 실행합니다.
 
