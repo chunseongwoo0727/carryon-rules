@@ -25,11 +25,53 @@ type JudgeRunOptions = {
   consent?: boolean;
 };
 
-const verdictCopy: Record<Verdict, string> = {
-  allowed: '가능',
+type DisplayVerdict = Verdict | 'conditional';
+
+const verdictCopy: Record<DisplayVerdict, string> = {
+  allowed: '허용',
+  conditional: '조건부',
   prohibited: '불가',
   unknown: '확인 필요',
 };
+
+function getDisplayVerdict(verdict: Verdict, reason: string): DisplayVerdict {
+  if (verdict !== 'allowed') return verdict;
+  const explicitConditions = /(?:조건부|단\s*[,，]|다만|승인|허가|\d+(?:\.\d+)?\s*(?:mL|ml|㎖|Wh|mAh|V|kg|cm)\s*(?:이하|초과|이상|미만)|용기당|개당|1인당|총량|수량|단락\s*방지|밀봉|분리|포장|봉투)/i;
+  return explicitConditions.test(reason) ? 'conditional' : 'allowed';
+}
+
+function collectKeyLimits(result: Judgment) {
+  const limits: string[] = [];
+  const energyWh = result.battery_specs?.energy_wh;
+  if (energyWh !== null && energyWh !== undefined) {
+    limits.push(`배터리 ${energyWh.toLocaleString('ko-KR')}Wh`);
+  }
+
+  const regulationText = [
+    result.cabin_reason,
+    result.checked_reason,
+    ...result.rule_summaries.map((rule) => `${rule.title} ${rule.summary}`),
+  ].join(' ');
+  if (/100\s*mL/i.test(regulationText)) limits.push('액체 용기 100mL 기준');
+  if (/100\s*Wh/i.test(regulationText) && /승인/i.test(regulationText)) limits.push('100Wh 초과 승인 필요');
+  if (/160\s*Wh/i.test(regulationText)) limits.push('160Wh 배터리 기준');
+
+  const evidenceMetrics = result.spec_evidence.match(/\d+(?:[.,]\d+)?\s?(?:mL|ml|㎖|Wh|mAh|V|cm|kg)/gi) ?? [];
+  for (const metric of evidenceMetrics) {
+    const chip = `표기 ${metric.replace(/\s+/g, '')}`;
+    if (!limits.some((limit) => limit.toLocaleLowerCase('ko-KR').includes(metric.replace(/\s+/g, '').toLocaleLowerCase('ko-KR')))) {
+      limits.push(chip);
+    }
+  }
+  return [...new Set(limits)].slice(0, 3);
+}
+
+function verdictColor(verdict: DisplayVerdict) {
+  if (verdict === 'allowed') return colors.success;
+  if (verdict === 'conditional') return colors.amber;
+  if (verdict === 'prohibited') return colors.coral;
+  return colors.muted;
+}
 
 function openLink(url: string) {
   Linking.openURL(url).catch(() => undefined);
@@ -67,21 +109,30 @@ function BatterySpecsCard({ specs }: { specs: BatterySpecs }) {
 }
 
 function VerdictCard({ title, verdict, reason }: { title: string; verdict: Verdict; reason: string }) {
-  const tone = verdict === 'prohibited' ? 'danger' : verdict === 'unknown' ? 'unknown' : 'allowed';
+  const displayedVerdict = getDisplayVerdict(verdict, reason);
+  const toneStyle = displayedVerdict === 'allowed'
+    ? styles.verdictAllowed
+    : displayedVerdict === 'conditional'
+      ? styles.verdictConditional
+      : displayedVerdict === 'prohibited'
+        ? styles.verdictDanger
+        : styles.verdictUnknown;
+  const badgeStyle = displayedVerdict === 'allowed'
+    ? styles.verdictBadgeAllowed
+    : displayedVerdict === 'conditional'
+      ? styles.verdictBadgeConditional
+      : displayedVerdict === 'prohibited'
+        ? styles.verdictBadgeDanger
+        : styles.verdictBadgeUnknown;
   return (
-    <View style={[
-      styles.verdictCard,
-      tone === 'danger' && styles.verdictDanger,
-      tone === 'unknown' && styles.verdictUnknown,
-      tone === 'allowed' && styles.verdictAllowed,
-    ]}>
-      <Text style={styles.verdictLabel}>{title}</Text>
-      <Text style={[
-        styles.verdictValue,
-        tone === 'danger' && styles.verdictValueDanger,
-        tone === 'unknown' && styles.verdictValueUnknown,
-      ]}>{verdictCopy[verdict]}</Text>
-      <Text style={styles.verdictReason}>{reason}</Text>
+    <View style={[styles.verdictCard, toneStyle]}>
+      <View style={styles.verdictHeader}>
+        <Text style={styles.verdictLabel}>{title}</Text>
+        <View style={[styles.verdictBadge, badgeStyle]}>
+          <Text style={[styles.verdictValue, { color: verdictColor(displayedVerdict) }]}>{verdictCopy[displayedVerdict]}</Text>
+        </View>
+      </View>
+      <Text numberOfLines={4} style={styles.verdictReason}>{reason}</Text>
     </View>
   );
 }
@@ -105,6 +156,7 @@ function ResultPanel({
   onAddPhoto: (kind: 'camera' | 'gallery') => void;
   onRunWithDetails: () => void;
 }) {
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
   const hasUnknown = result.cabin_result === 'unknown' || result.checked_result === 'unknown';
   if ((result.needs_measurement || hasUnknown) && showPhotoFollowup) {
     const reasons = [...new Set([result.cabin_reason, result.checked_reason].filter(Boolean))];
@@ -154,48 +206,115 @@ function ResultPanel({
     );
   }
 
+  const cabinVerdict = getDisplayVerdict(result.cabin_result, result.cabin_reason);
+  const checkedVerdict = getDisplayVerdict(result.checked_result, result.checked_reason);
+  const verdictCounts: Record<DisplayVerdict, number> = {
+    allowed: [cabinVerdict, checkedVerdict].filter((verdict) => verdict === 'allowed').length,
+    conditional: [cabinVerdict, checkedVerdict].filter((verdict) => verdict === 'conditional').length,
+    prohibited: [cabinVerdict, checkedVerdict].filter((verdict) => verdict === 'prohibited').length,
+    unknown: [cabinVerdict, checkedVerdict].filter((verdict) => verdict === 'unknown').length,
+  };
+  const verdictSummary = (Object.keys(verdictCopy) as DisplayVerdict[])
+    .filter((verdict) => verdictCounts[verdict] > 0)
+    .map((verdict) => `${verdictCopy[verdict]} ${verdictCounts[verdict]}`)
+    .join(' · ');
+  const keyLimits = collectKeyLimits(result);
+
   return (
     <View style={styles.resultStack}>
-      {result.cabin_result === 'prohibited' ? (
-        <Notice tone="danger">기내 반입 불가 · 위탁 가능 여부는 아래에서 따로 확인하세요.</Notice>
-      ) : null}
       <Surface style={styles.resultCard}>
-        <Text style={styles.resultEyebrow}>판별 결과</Text>
+        <Text style={styles.resultEyebrow}>3초 요약 · 가방별 판정</Text>
         <Text style={styles.productName}>{result.product_name || categoryTitle || '확인한 품목'}</Text>
         <View style={styles.verdictRow}>
-          <VerdictCard title="기내 반입" verdict={result.cabin_result} reason={result.cabin_reason} />
-          <VerdictCard title="위탁 수하물" verdict={result.checked_result} reason={result.checked_reason} />
+          <VerdictCard title="기내 가방" verdict={result.cabin_result} reason={result.cabin_reason} />
+          <VerdictCard title="위탁 가방" verdict={result.checked_result} reason={result.checked_reason} />
         </View>
-      </Surface>
-
-      {result.spec_evidence ? (
-        <Surface style={styles.readEvidence}>
-          <Text style={styles.specsTitle}>AI가 읽은 라벨·입력 정보</Text>
-          <Text style={styles.readEvidenceText}>{result.spec_evidence}</Text>
-        </Surface>
-      ) : null}
-      {result.battery_specs ? <BatterySpecsCard specs={result.battery_specs} /> : null}
-
-      {result.rule_summaries.length ? (
-        <View>
-          <SectionTitle>판정에 사용한 항공사 규정</SectionTitle>
-          <View style={styles.evidenceStack}>
-            {result.rule_summaries.slice(0, 2).map((rule, index) => (
-              <Surface key={rule.id} style={styles.evidenceCard}>
-                <Text style={styles.evidenceNumber}>0{index + 1}</Text>
-                <View style={styles.evidenceText}>
-                  <Text style={styles.evidenceTitle}>{rule.title}</Text>
-                  <Text style={styles.evidenceSummary}>{rule.summary}</Text>
-                  <Pressable accessibilityRole="link" onPress={() => openLink(rule.source_url)} hitSlop={6}>
-                    <Text style={styles.evidenceLink}>공식 규정 보기</Text>
-                  </Pressable>
-                </View>
-              </Surface>
+        <View style={styles.passSummary}>
+          <View style={styles.passSummaryHeader}>
+              <Text style={styles.passSummaryTitle}>가방별 결과 분포</Text>
+              <Text style={styles.passSummaryCount}>2개 결과</Text>
+          </View>
+          <View style={styles.passTrack}>
+            {[cabinVerdict, checkedVerdict].map((verdict, index) => (
+              <View key={index} style={[styles.passSegment, { backgroundColor: verdictColor(verdict) }]} />
             ))}
           </View>
+            <Text style={styles.passSummaryHint}>
+              {verdictSummary}
+              {verdictCounts.conditional || verdictCounts.unknown ? ' · 조건부·확인 필요는 세부 제한을 확인하세요.' : ''}
+            </Text>
         </View>
-      ) : null}
-      <Text style={styles.disclaimer}>운임·노선·공동운항과 출발 공항 보안 기준에 따라 결과가 달라질 수 있습니다. 출발 전 공식 안내를 확인하세요.</Text>
+        {keyLimits.length ? (
+          <View style={styles.keyLimitSection}>
+            <Text style={styles.keyLimitHeading}>핵심 제한</Text>
+            <View style={styles.keyLimitRow}>
+              {keyLimits.map((limit) => (
+                <View key={limit} style={styles.keyLimitChip}>
+                  <Text style={styles.keyLimitText}>{limit}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </Surface>
+
+      <Surface style={styles.detailsDisclosure}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: detailsExpanded }}
+          onPress={() => setDetailsExpanded((value) => !value)}
+          style={({ pressed }) => [styles.detailsToggle, pressed && styles.pressed]}
+        >
+          <View style={styles.detailsToggleCopy}>
+            <Text style={styles.detailsToggleTitle}>{detailsExpanded ? '세부 규정 접기' : '세부 규정·판정 근거 보기'}</Text>
+            <Text style={styles.detailsToggleHint}>확인한 정보, 공식 출처, 현장 확인 안내</Text>
+          </View>
+          <Text style={styles.detailsToggleMark}>{detailsExpanded ? '−' : '+'}</Text>
+        </Pressable>
+        {detailsExpanded ? (
+          <View style={styles.detailsContent}>
+            {result.spec_evidence ? (
+              <Surface style={styles.readEvidence}>
+                <Text style={styles.specsTitle}>AI가 읽은 라벨·입력 정보</Text>
+                <Text style={styles.readEvidenceText}>{result.spec_evidence}</Text>
+              </Surface>
+            ) : null}
+            {result.battery_specs ? <BatterySpecsCard specs={result.battery_specs} /> : null}
+
+            {result.rule_summaries.length ? (
+              <View>
+                <SectionTitle>판정에 사용한 항공사 규정</SectionTitle>
+                <View style={styles.evidenceStack}>
+                  {result.rule_summaries.slice(0, 2).map((rule, index) => (
+                    <Surface key={rule.id} style={styles.evidenceCard}>
+                      <Text style={styles.evidenceNumber}>0{index + 1}</Text>
+                      <View style={styles.evidenceText}>
+                        <Text style={styles.evidenceTitle}>{rule.title}</Text>
+                        <Text style={styles.evidenceSummary}>{rule.summary}</Text>
+                        <Pressable accessibilityRole="link" onPress={() => openLink(rule.source_url)} hitSlop={6}>
+                          <Text style={styles.evidenceLink}>공식 규정 보기</Text>
+                        </Pressable>
+                      </View>
+                    </Surface>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {result.product_sources.length ? (
+              <View style={styles.productSourceBlock}>
+                <Text style={styles.specsTitle}>제품 정보 출처</Text>
+                {result.product_sources.map((source) => (
+                  <Pressable key={source.url} accessibilityRole="link" onPress={() => openLink(source.url)} hitSlop={6}>
+                    <Text style={styles.evidenceLink}>{source.title}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <Notice tone="warning">앱 결과는 참고용입니다. 최종 보안검색은 현장 보안요원과 탑승 항공사의 안내를 따르세요.</Notice>
+          </View>
+        ) : null}
+      </Surface>
     </View>
   );
 }
@@ -664,19 +783,44 @@ const styles = StyleSheet.create({
   followupButtonSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   followupButtonText: { color: colors.white, fontSize: 12, fontWeight: '700' },
   followupButtonSecondaryText: { color: colors.blueDark, fontSize: 12, fontWeight: '700' },
-  resultCard: { gap: 7 },
+  resultCard: { gap: 11, borderRadius: 18 },
   resultEyebrow: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   productName: { color: colors.ink, fontSize: 19, fontWeight: '800', marginTop: 2, marginBottom: 8 },
   verdictRow: { flexDirection: 'row', gap: 9 },
-  verdictCard: { flex: 1, minHeight: 142, borderRadius: 14, padding: 11, borderWidth: 1 },
-  verdictAllowed: { backgroundColor: colors.blueSoft, borderColor: colors.blueBorder },
+  verdictCard: { flex: 1, minHeight: 126, borderRadius: 14, padding: 11, borderWidth: 1 },
+  verdictAllowed: { backgroundColor: colors.successSoft, borderColor: colors.successBorder },
+  verdictConditional: { backgroundColor: colors.amberSoft, borderColor: colors.amberBorder },
   verdictDanger: { backgroundColor: colors.coralSoft, borderColor: colors.coralBorder },
-  verdictUnknown: { backgroundColor: colors.amberSoft, borderColor: colors.amberBorder },
-  verdictLabel: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  verdictValue: { color: colors.blueDark, fontSize: 17, fontWeight: '800', marginTop: 8 },
-  verdictValueDanger: { color: colors.coral },
-  verdictValueUnknown: { color: colors.amber },
-  verdictReason: { color: colors.ink, fontSize: 12, lineHeight: 18, marginTop: 6 },
+  verdictUnknown: { backgroundColor: colors.surfaceSoft, borderColor: colors.border },
+  verdictHeader: { minHeight: 31, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
+  verdictLabel: { flex: 1, color: colors.ink, fontSize: 11, fontWeight: '800' },
+  verdictBadge: { minHeight: 27, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 999 },
+  verdictBadgeAllowed: { backgroundColor: colors.successSoft },
+  verdictBadgeConditional: { backgroundColor: colors.amberSoft },
+  verdictBadgeDanger: { backgroundColor: colors.coralSoft },
+  verdictBadgeUnknown: { backgroundColor: colors.surfaceSoft },
+  verdictValue: { fontSize: 11, fontWeight: '900' },
+  verdictReason: { color: colors.ink, fontSize: 11, lineHeight: 17, marginTop: 6 },
+  passSummary: { gap: 7, padding: 11, borderRadius: 12, backgroundColor: colors.surfaceSoft },
+  passSummaryHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  passSummaryTitle: { color: colors.ink, fontSize: 11, fontWeight: '800' },
+  passSummaryCount: { color: colors.blueDark, fontSize: 11, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  passTrack: { flexDirection: 'row', gap: 5 },
+  passSegment: { flex: 1, height: 7, borderRadius: 4 },
+  passSummaryHint: { color: colors.muted, fontSize: 10, lineHeight: 15 },
+  keyLimitSection: { gap: 7 },
+  keyLimitHeading: { color: colors.ink, fontSize: 11, fontWeight: '800' },
+  keyLimitRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  keyLimitChip: { minHeight: 31, justifyContent: 'center', paddingHorizontal: 9, borderWidth: 1, borderColor: colors.amberBorder, borderRadius: 999, backgroundColor: colors.amberSoft },
+  keyLimitText: { color: colors.amber, fontSize: 10, fontWeight: '800' },
+  detailsDisclosure: { padding: 0, overflow: 'hidden', borderRadius: 16 },
+  detailsToggle: { minHeight: 65, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  detailsToggleCopy: { flex: 1, gap: 3 },
+  detailsToggleTitle: { color: colors.blueDark, fontSize: 13, fontWeight: '800' },
+  detailsToggleHint: { color: colors.muted, fontSize: 10 },
+  detailsToggleMark: { color: colors.blueDark, fontSize: 18, fontWeight: '700' },
+  detailsContent: { gap: 12, padding: 14, borderTopWidth: 1, borderTopColor: colors.border },
+  productSourceBlock: { gap: 7, padding: 13, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface },
   specsCard: { padding: 14, gap: 10 },
   specsTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   specsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -693,5 +837,4 @@ const styles = StyleSheet.create({
   evidenceTitle: { color: colors.ink, fontSize: 13, fontWeight: '700' },
   evidenceSummary: { color: colors.muted, fontSize: 12, lineHeight: 18 },
   evidenceLink: { color: colors.blue, fontSize: 11, fontWeight: '700', marginTop: 2 },
-  disclaimer: { color: colors.muted, fontSize: 11, lineHeight: 17 },
 });
